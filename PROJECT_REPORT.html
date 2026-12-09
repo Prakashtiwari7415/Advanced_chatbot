@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Advanced Chatbot — Project Report</title>
+  <style>
+    :root { --ink:#172033; --muted:#526078; --accent:#6842c2; --pale:#f3efff; --line:#dce1ea; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:#eef0f5; font:15px/1.6 Arial, Helvetica, sans-serif; }
+    main { max-width:900px; margin:32px auto; padding:58px 68px; background:white; box-shadow:0 12px 40px #18223a1c; }
+    h1,h2,h3 { line-height:1.2; }
+    h1 { margin:0 0 12px; font-size:38px; letter-spacing:-1px; }
+    h2 { margin:32px 0 12px; padding-bottom:7px; color:var(--accent); font-size:22px; border-bottom:1px solid var(--line); }
+    h3 { margin:18px 0 6px; font-size:16px; }
+    p { margin:8px 0 12px; }
+    .cover { padding:28px 30px; border-left:6px solid var(--accent); background:var(--pale); }
+    .subtitle { color:var(--muted); font-size:17px; }
+    .meta { margin-top:24px; color:var(--muted); font-size:13px; }
+    .callout { padding:12px 16px; border:1px solid var(--line); border-radius:8px; background:#fafbfe; }
+    ul,ol { padding-left:23px; }
+    li { margin:5px 0; }
+    code { padding:2px 5px; border-radius:4px; background:#f0f2f7; font: .92em Consolas, monospace; }
+    pre { padding:14px 16px; overflow-wrap:anywhere; white-space:pre-wrap; border-radius:8px; color:#f7f7fb; background:#202333; font:13px/1.55 Consolas, monospace; }
+    table { width:100%; border-collapse:collapse; margin:12px 0; }
+    th,td { padding:9px 10px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { background:#f5f3fb; }
+    footer { margin-top:36px; padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
+    @media print {
+      @page { size:A4; margin:16mm; }
+      body { background:white; font-size:11pt; }
+      main { max-width:none; margin:0; padding:0; box-shadow:none; }
+      h2,h3 { break-after:avoid; }
+      table,pre,.callout { break-inside:avoid; }
+      a { color:inherit; text-decoration:none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <section class="cover">
+    <h1>Advanced Chatbot</h1>
+    <div class="subtitle">Project Report · Python · Streamlit · Gemini · LangGraph</div>
+    <div class="meta">Prepared from the project source code and README · Repository: Prakashtiwari7415/Advanced_chatbot</div>
+  </section>
+
+  <h2>1. Abstract</h2>
+  <p>Advanced Chatbot is a conversational AI application built with Streamlit. It combines a Gemini language model with a LangGraph tool-calling workflow and a persistent local knowledge base, allowing users to chat, ask questions about uploaded documents, and use selected information tools through one interface.</p>
+  <p>The project demonstrates how a language model can be connected to retrieval-augmented generation (RAG), external search tools, utility functions, and persistent conversation state in a small, interactive application.</p>
+
+  <h2>2. Objectives</h2>
+  <ul>
+    <li>Provide a simple browser-based interface for conversations with an AI assistant.</li>
+    <li>Answer questions grounded in user-uploaded PDF, TXT, and Markdown documents.</li>
+    <li>Retain conversation threads locally between application runs.</li>
+    <li>Demonstrate tool use for web and Wikipedia search, arithmetic, time-zone lookup, and a sample order-status response.</li>
+  </ul>
+
+  <h2>3. Main Features</h2>
+  <table>
+    <thead><tr><th>Feature</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>Chat interface</td><td>Streamlit UI with streaming assistant responses, new chats, and a recent-chat list.</td></tr>
+      <tr><td>Document knowledge base</td><td>Accepts PDF, TXT, MD, and Markdown uploads; extracts text, splits it into overlapping chunks, and indexes it locally.</td></tr>
+      <tr><td>Grounded retrieval</td><td>Searches the indexed content by semantic similarity and returns source metadata for answer grounding.</td></tr>
+      <tr><td>Persistent state</td><td>SQLite-backed LangGraph checkpoints preserve thread state; ChromaDB persists vector data under <code>data/chroma</code>.</td></tr>
+      <tr><td>Assistant tools</td><td>Tavily web search, Wikipedia, a restricted arithmetic evaluator, IANA time-zone lookup, and an illustrative order-status tool.</td></tr>
+      <tr><td>Knowledge-base controls</td><td>Displays source/chunk counts and supports adding documents or clearing the indexed collection.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. System Design and Architecture</h2>
+  <p>The application is split between the Streamlit presentation layer and a Python backend. The frontend submits a user message to the compiled LangGraph workflow. The graph invokes the Gemini model, routes requested tool calls through a tool node, and loops back to the model to produce the final response.</p>
+  <ol>
+    <li><strong>Input:</strong> The user sends a chat message or uploads a supported document in the Streamlit sidebar.</li>
+    <li><strong>Indexing:</strong> The backend extracts text, records a SHA-256 file hash to avoid re-indexing identical content, splits text into chunks (900 characters with 150-character overlap), and stores embeddings in ChromaDB using Gemini embeddings.</li>
+    <li><strong>Reasoning and tools:</strong> The Gemini model can request one of the registered tools. LangGraph executes the tool and returns its result to the model.</li>
+    <li><strong>Response and history:</strong> The UI streams the answer. SQLite checkpointing associates messages with a conversation thread so it can be revisited.</li>
+  </ol>
+  <div class="callout"><strong>Key modules:</strong> <code>chatbot_frontend.py</code> handles the interface, sessions, uploads, and streaming. <code>chatbot_backend.py</code> implements document processing, retrieval, tools, Gemini configuration, and the LangGraph/SQLite workflow.</div>
+
+  <h2>5. Technology Stack</h2>
+  <ul>
+    <li><strong>Python:</strong> application language and integration layer.</li>
+    <li><strong>Streamlit:</strong> web interface and interactive chat experience.</li>
+    <li><strong>LangChain and LangGraph:</strong> model/tool integration and stateful orchestration.</li>
+    <li><strong>Google Gemini:</strong> chat model (<code>gemini-2.5-flash</code>) and text embeddings (<code>gemini-embedding-001</code>).</li>
+    <li><strong>ChromaDB:</strong> persistent local vector collection for document retrieval.</li>
+    <li><strong>SQLite:</strong> LangGraph checkpoint storage for conversation state.</li>
+    <li><strong>pypdf:</strong> text extraction from PDF files; Tavily and Wikipedia integrations support search.</li>
+  </ul>
+
+  <h2>6. Repository Structure</h2>
+  <pre>Advanced_chatbot/
+├── chatbot_frontend.py   # Streamlit interface and conversation controls
+├── chatbot_backend.py    # LangGraph, Gemini, tools, and document RAG
+├── requirements.txt      # Python dependencies
+├── README.md             # Setup and project notes
+├── data/chroma/          # Persistent ChromaDB knowledge-base data
+├── chatbot.db            # SQLite conversation checkpoint database (created/used at runtime)
+└── .streamlit/config.toml # Streamlit theme configuration</pre>
+
+  <h2>7. Setup and Execution</h2>
+  <p>Requirements: Python, a Google Gemini API key, and (if web search is desired) a Tavily API key. Run these commands from the repository root:</p>
+  <pre>python -m venv .venv
+# macOS/Linux:
+source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt</pre>
+  <p>Create a <code>.env</code> file in the project root:</p>
+  <pre>GOOGLE_API_KEY=your_gemini_key
+TAVILY_API_KEY=your_tavily_key</pre>
+  <p>Then launch the application:</p>
+  <pre>streamlit run chatbot_frontend.py</pre>
+  <p><code>GOOGLE_API_KEY</code> is needed for Gemini chat and embeddings. The README notes that <code>TAVILY_API_KEY</code> is only needed for web search.</p>
+
+  <h2>8. Limitations and Future Improvements</h2>
+  <ul>
+    <li>The order-status tool currently returns a fixed example response; it is not connected to a real order-management service.</li>
+    <li>Chat history and the vector index are local to the application environment; multi-user authentication and shared/cloud persistence are not implemented in the inspected code.</li>
+    <li>Document ingestion is focused on text extraction; scanned PDFs may need OCR support.</li>
+    <li>Useful next steps include adding automated tests, validating API configuration at startup, improving error handling and source citations, and connecting the order tool to a real data source.</li>
+  </ul>
+
+  <h2>9. Conclusion</h2>
+  <p>Advanced Chatbot is a practical demonstration of an AI assistant that combines conversational interaction, retrieval over private documents, tool calling, and persistent local state. Its modular frontend/backend structure provides a clear foundation for extending the prototype with production data sources, authentication, deployment configuration, and broader testing.</p>
+
+  <footer>Source repository: https://github.com/Prakashtiwari7415/Advanced_chatbot<br>Report content is based on the checked-in README, requirements, Streamlit configuration, frontend, and backend code.</footer>
+</main>
+</body>
+</html>
